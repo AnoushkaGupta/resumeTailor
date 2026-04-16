@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Resume Tailor</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --border: #334155;
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+      --accent: #6366f1;
+      --accent-hover: #4f46e5;
+      --good: #22c55e;
+      --warn: #eab308;
+      --bad: #ef4444;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 32px 16px;
+    }
+    .container { max-width: 860px; margin: 0 auto; }
+    h1 { margin: 0 0 4px; font-size: 28px; }
+    .subtitle { color: var(--muted); margin: 0 0 24px; }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 24px;
+      margin-bottom: 20px;
+    }
+    label {
+      display: block;
+      font-weight: 600;
+      margin-bottom: 6px;
+      font-size: 14px;
+    }
+    input[type="text"], textarea, input[type="file"] {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: #0f172a;
+      color: var(--text);
+      font-family: inherit;
+      font-size: 14px;
+    }
+    textarea { min-height: 220px; resize: vertical; }
+    .row { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    .field { margin-bottom: 16px; }
+    button {
+      background: var(--accent);
+      color: white;
+      border: none;
+      padding: 12px 20px;
+      border-radius: 8px;
+      font-size: 15px;
+      font-weight: 600;
+      cursor: pointer;
+      width: 100%;
+    }
+    button:hover { background: var(--accent-hover); }
+    button:disabled { opacity: 0.6; cursor: not-allowed; }
+    .hidden { display: none !important; }
+    .score-wrap { display: flex; align-items: center; gap: 24px; margin-bottom: 16px; }
+    .score-dial {
+      width: 120px; height: 120px; border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 36px; font-weight: 700;
+      background: conic-gradient(var(--dial-color, var(--good)) var(--dial-pct, 0%), #334155 0);
+      flex-shrink: 0;
+    }
+    .score-dial .inner {
+      width: 92px; height: 92px; border-radius: 50%;
+      background: var(--card);
+      display: flex; align-items: center; justify-content: center;
+    }
+    .score-summary { flex: 1; }
+    .subscores { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px 16px; margin: 12px 0; }
+    .subscore-row { display: flex; justify-content: space-between; font-size: 14px; }
+    .subscore-row .val { font-weight: 600; }
+    .bar { height: 6px; background: #334155; border-radius: 3px; overflow: hidden; margin-top: 2px; }
+    .bar > span { display: block; height: 100%; background: var(--accent); }
+    .lists { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    .lists h4 { margin: 0 0 6px; font-size: 13px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.08em; }
+    .lists ul { margin: 0; padding-left: 18px; font-size: 14px; }
+    .keywords { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+    .chip {
+      background: #312e81;
+      color: #c7d2fe;
+      font-size: 12px;
+      padding: 3px 8px;
+      border-radius: 999px;
+    }
+    .download {
+      display: inline-block;
+      background: var(--good);
+      color: white;
+      padding: 10px 16px;
+      border-radius: 8px;
+      text-decoration: none;
+      font-weight: 600;
+      margin-top: 12px;
+    }
+    .error {
+      background: #450a0a;
+      color: #fecaca;
+      border: 1px solid #7f1d1d;
+      padding: 12px;
+      border-radius: 8px;
+      margin-bottom: 16px;
+    }
+    .method-pill {
+      display: inline-block;
+      font-size: 11px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: #1e3a8a;
+      color: #bfdbfe;
+      margin-left: 8px;
+      vertical-align: middle;
+    }
+    .method-pill.fallback { background: #713f12; color: #fde68a; }
+    .spinner {
+      display: inline-block;
+      width: 16px; height: 16px;
+      border: 2px solid rgba(255,255,255,0.3);
+      border-top-color: white;
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+      vertical-align: middle;
+      margin-right: 8px;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    @media (max-width: 640px) {
+      .row, .subscores, .lists { grid-template-columns: 1fr; }
+      .score-wrap { flex-direction: column; align-items: flex-start; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Resume Tailor</h1>
+    <p class="subtitle">Upload your resume, paste a job description, and get a tailored PDF + match score.</p>
+
+    <div id="error" class="error hidden"></div>
+
+    <form id="tailor-form" class="card">
+      <div class="field">
+        <label for="resume">Resume (PDF)</label>
+        <input type="file" id="resume" name="resume" accept="application/pdf" required />
+      </div>
+
+      <div class="row">
+        <div class="field">
+          <label for="company">Company name</label>
+          <input type="text" id="company" name="company" placeholder="e.g. Anthropic" required />
+        </div>
+        <div class="field">
+          <label for="full_name">Your full name (optional)</label>
+          <input type="text" id="full_name" name="full_name" placeholder="Anoushka Gupta" />
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="job_description">Job description</label>
+        <textarea id="job_description" name="job_description" placeholder="Paste the full job description here..." required></textarea>
+      </div>
+
+      <button type="submit" id="submit-btn">Tailor my resume</button>
+    </form>
+
+    <div id="result" class="card hidden">
+      <h2 style="margin-top:0">Match Report <span id="method-pill" class="method-pill"></span></h2>
+      <div class="score-wrap">
+        <div id="score-dial" class="score-dial"><div class="inner"><span id="score-val">0</span></div></div>
+        <div class="score-summary">
+          <div id="score-summary-text" style="margin-bottom:8px;"></div>
+          <div class="subscores" id="subscores"></div>
+        </div>
+      </div>
+      <div class="lists">
+        <div>
+          <h4>Strengths</h4>
+          <ul id="strengths"></ul>
+        </div>
+        <div>
+          <h4>Gaps</h4>
+          <ul id="gaps"></ul>
+        </div>
+      </div>
+      <h4 style="margin-top:18px; font-size:13px; color:var(--muted); text-transform:uppercase; letter-spacing:0.08em;">Top JD keywords</h4>
+      <div id="keywords" class="keywords"></div>
+      <a id="download-link" class="download" href="#" download>Download tailored PDF</a>
+    </div>
+  </div>
+
+<script>
+  const form = document.getElementById("tailor-form");
+  const submitBtn = document.getElementById("submit-btn");
+  const errorBox = document.getElementById("error");
+  const result = document.getElementById("result");
+
+  const dialColor = (score) => {
+    if (score >= 75) return "var(--good)";
+    if (score >= 50) return "var(--warn)";
+    return "var(--bad)";
+  };
+
+  form.addEventListener("submit", async (ev) => {
+    ev.preventDefault();
+    errorBox.classList.add("hidden");
+    result.classList.add("hidden");
+    submitBtn.disabled = true;
+    submitBtn.innerHTML = '<span class="spinner"></span>Tailoring...';
+
+    try {
+      const data = new FormData(form);
+      const res = await fetch("/tailor", { method: "POST", body: data });
+      const payload = await res.json();
+      if (!res.ok) {
+        throw new Error(payload.error || "Something went wrong.");
+      }
+      renderResult(payload);
+    } catch (err) {
+      errorBox.textContent = err.message;
+      errorBox.classList.remove("hidden");
+    } finally {
+      submitBtn.disabled = false;
+      submitBtn.textContent = "Tailor my resume";
+    }
+  });
+
+  function renderResult(payload) {
+    const score = payload.score || {};
+    const overall = score.overall_score ?? 0;
+    const dial = document.getElementById("score-dial");
+    dial.style.setProperty("--dial-pct", `${overall}%`);
+    dial.style.setProperty("--dial-color", dialColor(overall));
+    document.getElementById("score-val").textContent = overall;
+
+    document.getElementById("score-summary-text").textContent = score.summary || "";
+
+    const pill = document.getElementById("method-pill");
+    if (score.method === "llm") {
+      pill.textContent = "LLM-scored";
+      pill.classList.remove("fallback");
+    } else {
+      pill.textContent = "Keyword fallback";
+      pill.classList.add("fallback");
+    }
+
+    const subContainer = document.getElementById("subscores");
+    subContainer.innerHTML = "";
+    const subLabels = {
+      skills_match: "Skills match",
+      experience_match: "Experience",
+      keyword_coverage: "Keyword coverage",
+      seniority_fit: "Seniority fit",
+    };
+    Object.entries(score.subscores || {}).forEach(([key, val]) => {
+      const row = document.createElement("div");
+      row.innerHTML = `
+        <div class="subscore-row"><span>${subLabels[key] || key}</span><span class="val">${val}</span></div>
+        <div class="bar"><span style="width:${val}%"></span></div>
+      `;
+      subContainer.appendChild(row);
+    });
+
+    renderList("strengths", score.strengths);
+    renderList("gaps", score.gaps);
+
+    const kwEl = document.getElementById("keywords");
+    kwEl.innerHTML = "";
+    (payload.top_keywords || []).forEach((kw) => {
+      const chip = document.createElement("span");
+      chip.className = "chip";
+      chip.textContent = kw;
+      kwEl.appendChild(chip);
+    });
+
+    const link = document.getElementById("download-link");
+    link.href = payload.download_url;
+    link.setAttribute("download", payload.download_filename);
+    link.textContent = `Download ${payload.download_filename}`;
+
+    result.classList.remove("hidden");
+    result.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+
+  function renderList(id, items) {
+    const el = document.getElementById(id);
+    el.innerHTML = "";
+    (items || []).forEach((txt) => {
+      const li = document.createElement("li");
+      li.textContent = txt;
+      el.appendChild(li);
+    });
+    if (!items || !items.length) {
+      const li = document.createElement("li");
+      li.textContent = "—";
+      li.style.color = "var(--muted)";
+      el.appendChild(li);
+    }
+  }
+</script>
+</body>
+</html>
